@@ -1,4 +1,4 @@
-# 💜 Employee Attrition Prediction using Voting Classifier
+# Employee Attrition Prediction using Voting Classifier
 
 **Author:** Adrija Kundu
 **Course:** 5th Semester, Computer Science and Engineering (CSE)
