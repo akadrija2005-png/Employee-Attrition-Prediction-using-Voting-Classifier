@@ -172,4 +172,3 @@ Test set: 368 employees, of whom 59 left.
 - Time-based data for survival analysis.
 
 ---
-**Made by Adrija Kundu** | 5th Semester, CSE 💜
