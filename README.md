@@ -1,139 +1,175 @@
-# Income Classification Using LightGBM
+# 💜 Employee Attrition Prediction using Voting Classifier
 
 **Author:** Adrija Kundu
-**Course:** Computer Science and Engineering (CSE), 5th Semester
-**Project type:** Supervised machine learning, binary classification
+**Course:** 5th Semester, Computer Science and Engineering (CSE)
 
 ---
 
-## 📌 Overview
-This project predicts whether a person earns **more than $50,000 a year** using demographic, educational and employment details from the U.S. Census *Adult* data. It covers data checking, in-depth analysis, model building, tuning, explanation of predictions and a fairness check.
+## Introduction
+Employee attrition means employees leaving an organisation. It costs money to recruit and train replacements, and experience is lost. This project uses machine learning to estimate which employees are likely to leave, so that HR can support them early.
 
-## 🎯 Problem Statement
-Given a person's age, education, occupation, marital status, working hours, capital gain and other attributes, classify their income as:
+## Problem Statement
+Predict the target `Attrition` (Yes = left, No = stayed) from demographic, job, pay, satisfaction and tenure details. This is a **supervised binary classification** problem with **imbalanced classes**: only 16.1% of employees left.
 
-| Class | Label | Meaning |
-|---|---|---|
-| 0 | `<=50K` | $50,000 or less |
-| 1 | `>50K` | More than $50,000 |
+## Objectives
+- Perform in-depth exploratory data analysis (EDA).
+- Build Hard, Weighted Soft and Simple Soft Voting classifiers.
+- Compare them with the individual models and a Logistic Regression baseline.
+- Avoid data leakage and tune the decision threshold.
+- Turn the results into practical HR suggestions.
 
-**Objectives**
-- Understand which factors are linked with higher income.
-- Build and tune a LightGBM classifier.
-- Evaluate it properly on imbalanced, unseen data.
-- Explain its predictions with SHAP.
-- Compare its performance for men and women.
-
-## 📁 Repository Structure
+## 📂 Repository Structure
 ```text
-income-classification-lightgbm/
-├── Income_Classification_LightGBM_Adrija_Kundu.ipynb   # Code, graphs and interpretations
-├── data.csv                                            # Dataset
-└── README.md                                           # Project documentation
+employee-attrition-voting-classifier/
+│
+├── Employee_Attrition_Voting_Classifier_Adrija_Kundu.ipynb   # Analysis, models, graphs, interpretations
+├── HR_Employee_Attrition.csv                                 # Dataset
+├── README.md                                                 # Project documentation
+└── requirements.txt                                          # Python dependencies
 ```
+
+## 📊 Dataset
+| Property | Value |
+|---|---|
+| File | `HR_Employee_Attrition.csv` |
+| Source | IBM HR Analytics sample data (fictional) |
+| Rows | 1,470 |
+| Columns | 35 (34 attributes and 1 target) |
+| Missing values | None |
+| Duplicate rows | None |
+| Class balance | 1,233 stayed, 237 left |
+
+| Group | Columns |
+|---|---|
+| Profile | Age, Gender, MaritalStatus, Education, EducationField, DistanceFromHome |
+| Job | Department, JobRole, JobLevel, JobInvolvement, OverTime, BusinessTravel |
+| Experience | TotalWorkingYears, NumCompaniesWorked, YearsAtCompany, YearsInCurrentRole, YearsSinceLastPromotion, YearsWithCurrManager, TrainingTimesLastYear |
+| Satisfaction | EnvironmentSatisfaction, JobSatisfaction, RelationshipSatisfaction, WorkLifeBalance |
+| Pay and performance | MonthlyIncome, DailyRate, HourlyRate, MonthlyRate, PercentSalaryHike, PerformanceRating, StockOptionLevel |
+| Removed before modelling | EmployeeCount, EmployeeNumber, StandardHours, Over18 |
+| Target | Attrition |
+
+**Engineered features:** `IncomePerJobLevel`, `TenureRatio`, `PromotionGap`, `SatisfactionScore`, `CompaniesPerYear`, `YoungOverTime`.
 
 ## 🔄 Workflow
 ```mermaid
 flowchart TD
-    A[Load data.csv] --> B[Audit data and remove duplicates]
-    B --> C[Fill missing values as Unknown]
-    C --> D[Exploratory data analysis]
-    D --> E[Stratified train-test split 80:20]
-    E --> F[Compare feature sets with 5-fold CV]
-    F --> G[Baseline LightGBM]
-    G --> H[Random Search CV]
-    H --> I[Grid Search CV]
-    I --> J[Choose threshold on training data]
-    J --> K[Final test evaluation]
-    K --> L[SHAP, error and fairness analysis]
+    A[Load dataset] --> B[Data quality checks]
+    B --> C[Exploratory data analysis]
+    C --> D[Drop static columns and engineer features]
+    D --> E[Stratified train-test split, 75/25]
+    E --> F[Encode and scale]
+    F --> G[SMOTE inside each training fold]
+    G --> H[Tune RF, GB, XGBoost and Logistic Regression]
+    H --> I[Hard voting]
+    H --> J[Weighted soft voting]
+    H --> K[Simple soft voting]
+    I --> L[Compare models]
+    J --> L
+    K --> L
+    L --> M[Tune decision threshold]
+    M --> N[Feature importance, risk tiers, fairness check]
+    N --> O[Conclusions and recommendations]
 ```
 
-## 🗂️ Dataset
-32,561 rows and 14 columns. After removing 24 exact duplicates, 32,537 rows remain.
+Encoding, scaling and SMOTE sit inside one pipeline, so they learn only from training data. This prevents data leakage.
 
-| Column | Type | Description |
-|---|---|---|
-| Age | Numerical | Age in years |
-| Workclass | Categorical | Type of employer |
-| fnlwgt | Numerical | Census weight of the row |
-| Education | Categorical | Highest education level |
-| Education-Num | Numerical | Education level as an ordered number |
-| Marital Status | Categorical | Marital status |
-| Occupation | Categorical | Type of job |
-| Relationship | Categorical | Role in the household |
-| Sex | Categorical | Recorded sex |
-| Capital Gain | Numerical | Investment gains |
-| Capital Loss | Numerical | Investment losses |
-| Hours per week | Numerical | Weekly working hours |
-| Country | Categorical | Country of origin |
-| Income | **Target** | `<=50K` (75.9%) or `>50K` (24.1%) |
-
-Missing values: `Workclass` (5.64%), `Occupation` (5.66%) and `Country` (1.79%).
-
-## 🛠️ Tech Stack
-| Purpose | Libraries |
+## Notebook Structure
+| Section | Content |
 |---|---|
-| Data handling | pandas, numpy |
-| Visualisation | matplotlib, seaborn |
-| Modelling | lightgbm, scikit-learn |
-| Statistics | scipy |
-| Explainability | shap |
-| Environment | Jupyter Notebook or Google Colab |
+| Start | Introduction, problem statement, notebook structure |
+| 1 | Libraries and graph theme (lavender, yellow, purple, violet) |
+| 2 | Dataset import and quality checks |
+| 3 | EDA: distributions, category rates, interactions, correlation, statistical tests, risk segments |
+| 4 | Feature engineering, preprocessing, leakage and imbalance experiments |
+| 5 | Hyperparameter tuning |
+| 6 | Hard, weighted soft and simple soft voting |
+| 7 | Model comparison, ROC and Precision-Recall curves |
+| 8 | Decision threshold tuning |
+| 9 | Permutation feature importance |
+| 10 | Risk tiers and fairness check |
+| 11 | Conclusion and recommendations |
 
-## ⚙️ Methodology
-- **Preprocessing:** LightGBM's native categorical handling. `fnlwgt` and the text `Education` column are dropped, leaving 11 features.
-- **Feature selection:** four feature sets were compared. Their differences were very small, so the simplest strong one was chosen.
-- **Validation:** stratified 5-fold cross-validation on the training data.
-- **Tuning:** 25 random combinations, followed by a focused grid search.
-- **Threshold:** 0.38, chosen for the best F1 on out-of-fold training predictions.
-
-## 📊 Results
-**Cross-validation ROC-AUC**
-
-| Model | ROC-AUC |
+## 🤖 Models Used
+| Model | Role |
 |---|---|
-| Baseline | 0.9269 |
-| Random Search | 0.9274 |
-| Grid Search | 0.9275 |
+| Random Forest | Base model (many independent trees) |
+| Gradient Boosting | Base model (trees correct earlier errors) |
+| XGBoost | Base model (regularised boosting) |
+| Logistic Regression | Baseline for comparison |
+| Hard Voting | Majority of predicted classes |
+| Simple Soft Voting | Equal average of probabilities |
+| Weighted Soft Voting | Weighted average, RF:GB:XGB = 1:1:3 |
 
-**Test set (6,508 rows)**
+**Cross-validated ROC-AUC (training data):** XGBoost 0.839, Logistic Regression 0.835, Gradient Boosting 0.829, Random Forest 0.825.
 
-| Metric | Threshold 0.50 | Threshold 0.38 |
+**Evaluation metrics**
+- **Precision:** of those flagged, how many actually left.
+- **Recall:** of those who left, how many were flagged.
+- **F1-score:** balance of precision and recall.
+- **ROC-AUC:** how well leavers are ranked above stayers.
+
+## 🚀 Installation and Usage
+**Local**
+```bash
+pip install -r requirements.txt
+jupyter notebook Employee_Attrition_Voting_Classifier_Adrija_Kundu.ipynb
+```
+Keep the CSV in the same folder, then choose **Run All**.
+
+**Google Colab**
+1. Upload the notebook.
+2. Upload `HR_Employee_Attrition.csv` to the session files.
+3. Choose **Runtime → Run all**.
+
+## 📈 Results
+Test set: 368 employees, of whom 59 left.
+
+| Model | Threshold | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|
+| Hard Voting | Majority | 0.77 | 0.34 | 0.47 | Not available |
+| Simple Soft Voting | 0.50 | 0.75 | 0.36 | 0.48 | 0.824 |
+| Weighted Soft Voting | 0.50 | 0.69 | 0.34 | 0.45 | 0.822 |
+| **Weighted Soft Voting (final)** | **0.42** | **0.65** | **0.44** | **0.53** | **0.822** |
+
+**Final model confusion matrix**
+| | Predicted stayed | Predicted left |
 |---|---|---|
-| Accuracy | 0.877 | 0.870 |
-| Precision (>50K) | 0.786 | 0.705 |
-| Recall (>50K) | 0.672 | 0.795 |
-| F1 (>50K) | 0.725 | 0.747 |
+| **Actually stayed** | 295 | 14 |
+| **Actually left** | 33 | 26 |
 
-Test ROC-AUC is **0.933** and PR-AUC is **0.842**.
+- The final model was selected by training cross-validation, not by test scores.
+- Differences between the ensembles are small.
+- Lowering the threshold catches more leavers but adds false alarms.
 
-## 🔍 Key Insights
-- Age, marital status, relationship, capital gain, education, working hours and occupation matter most.
-- Income rate rises with age until about 45 to 55, then falls.
-- Tuning added very little. Changing the threshold had a much bigger practical effect.
-- ROC-AUC must be computed from probabilities. From 0/1 predictions, the same model shows only about 0.81.
+## 💡 Key Insights
+- Overtime: **30.5%** attrition, compared with 10.4% without it.
+- First year or less at the company: **34.9%** attrition.
+- Job level 1 with overtime: **52.6%** attrition.
+- Sales Representatives have the highest attrition by role (**39.8%**).
+- The lowest-paid fifth has 31.3% attrition, compared with 9.2% for the top fifth.
+- The top 15% predicted risk tier had **53.6%** actual attrition.
+- Applying SMOTE before cross-validation inflated ROC-AUC from 0.819 to 0.984.
 
-## ⚖️ Fairness and Limitations
-- At threshold 0.38, recall is 0.73 for women and 0.81 for men. The false positive rate is 0.03 for women and 0.15 for men.
-- Removing the `Sex` column does not remove the gap in predictions, because other features carry similar information.
-- The census data is old, and the findings show associations, not causes.
-- This is a learning project and should not be used to make decisions about real people.
+## Recommendations
+1. Review overtime, especially for junior staff.
+2. Improve onboarding and mentoring in the first year.
+3. Review pay and career progression at Job Level 1.
+4. Follow up on low satisfaction scores.
+5. Review travel load for frequent travellers.
 
-## ▶️ How to Run
-1. Keep the notebook and `data.csv` in the same folder.
-2. Install the libraries:
-   ```bash
-   pip install numpy pandas matplotlib seaborn scikit-learn scipy lightgbm shap jupyter
-   ```
-3. Open the notebook and choose **Run All**.
+## ⚠️ Limitations and Future Work
+**Limitations**
+- The dataset is small and fictional, so results may not apply to a real company.
+- The patterns are associations, not proven causes.
+- Recall differs between groups (women 0.61, men 0.37), so fairness needs monitoring.
+- Predictions should only be used to support employees, never to penalise them.
 
-In Google Colab, upload `data.csv` before running. A full run took about 4 minutes on a single CPU core. Results may differ slightly with other library versions.
-
-## 🚀 Future Scope
-- Compare with XGBoost, CatBoost and logistic regression.
-- Use nested cross-validation.
-- Try fairness methods such as reweighting.
-- Deploy a small demo app.
+**Future work**
+- Probability calibration and nested cross-validation.
+- CatBoost or stacking ensembles.
+- SHAP explanations for individual employees.
+- Time-based data for survival analysis.
 
 ---
-✨ *Created by **Adrija Kundu**, CSE, 5th Semester*
+**Made by Adrija Kundu** | 5th Semester, CSE 💜
